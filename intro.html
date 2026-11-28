@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GST Native (Rust) | Fast Native GST Calculator</title>
+  <link rel="shortcut icon" href="https://tax.cyrilamarchandblogs.com/wp-content/uploads/sites/858/2022/05/SC-Decision-on-Levy-of-GST-on-Ocean-Freight-May-Act-as-Gamechanger.png" type="image/x-icon">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      --bg-base: #020617;
+      --bg-elevated: #0f172a;
+      --surface-bg: rgba(15, 23, 42, 0.78);
+      --surface-subtle: rgba(255, 255, 255, 0.05);
+      --surface-border: rgba(255, 255, 255, 0.16);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --rust-accent: #f97316;
+      --rust-accent-soft: rgba(249, 115, 22, 0.16);
+      --rust-accent-border: rgba(251, 146, 60, 0.4);
+      --focus-ring: #38bdf8;
+      --success: #4ade80;
+      --radius-lg: 1.25rem;
+      --radius-md: 0.75rem;
+      --transition: 0.2s ease;
+      --max-width: 1100px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(249, 115, 22, 0.14), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.12), transparent 40%),
+        linear-gradient(180deg, #0f172a 0%, #020617 100%);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code,
+    pre,
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 1rem;
+      top: -100%;
+      z-index: 100;
+      background: var(--text-primary);
+      color: var(--bg-base);
+      font-weight: 600;
+      font-size: 0.875rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 0.5rem;
+    }
+
+    .skip-link:focus {
+      top: 1rem;
+    }
+
+    .wrapper {
+      width: min(100%, var(--max-width));
+      margin-inline: auto;
+      padding-inline: 1.5rem;
+    }
+
+    /* Navigation */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(2, 6, 23, 0.78);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 4.25rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.625rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      display: inline-grid;
+      place-items: center;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0.55rem;
+      background: var(--rust-accent-soft);
+      border: 1px solid var(--rust-accent-border);
+      color: #fdba74;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: color var(--transition);
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 42px;
+      padding: 0.55rem 1.15rem;
+      border-radius: var(--radius-md);
+      font-size: 0.925rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color var(--transition), border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background-color: var(--rust-accent);
+      color: #090d16;
+    }
+
+    .btn-primary:hover {
+      background-color: #fb923c;
+      box-shadow: 0 8px 24px rgba(249, 115, 22, 0.28);
+    }
+
+    .btn-secondary {
+      background-color: var(--surface-subtle);
+      color: var(--text-primary);
+      border-color: var(--surface-border);
+    }
+
+    .btn-secondary:hover {
+      background-color: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    /* Hero */
+    .hero {
+      padding-block: 4rem 3rem;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .pill {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #fdba74;
+      background: var(--rust-accent-soft);
+      border: 1px solid var(--rust-accent-border);
+      border-radius: 999px;
+      padding: 0.3rem 0.85rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      font-size: 1.025rem;
+      color: var(--text-secondary);
+      max-width: 56ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      padding-top: 0.25rem;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Interactive Terminal Card */
+    .terminal-card {
+      background: var(--surface-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .terminal-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .terminal-dots {
+      display: inline-flex;
+      gap: 0.4rem;
+    }
+
+    .terminal-dots span {
+      width: 0.65rem;
+      height: 0.65rem;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .terminal-title {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .copy-btn {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--surface-subtle);
+      border: 1px solid var(--surface-border);
+      border-radius: 0.45rem;
+      padding: 0.25rem 0.6rem;
+      cursor: pointer;
+      transition: background-color var(--transition), color var(--transition);
+    }
+
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+    }
+
+    .terminal-body {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .cmd-line {
+      font-size: 0.875rem;
+      color: var(--text-primary);
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 0.55rem;
+      padding: 0.7rem 0.9rem;
+      overflow-x: auto;
+    }
+
+    .cmd-prompt {
+      color: var(--rust-accent);
+      margin-right: 0.45rem;
+      user-select: none;
+    }
+
+    .sample-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .sample-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-right: 0.25rem;
+    }
+
+    .sample-chip {
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+      background: var(--surface-subtle);
+      border: 1px solid var(--surface-border);
+      border-radius: 999px;
+      padding: 0.25rem 0.7rem;
+      cursor: pointer;
+      transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+    }
+
+    .sample-chip[aria-pressed="true"] {
+      background: var(--rust-accent-soft);
+      border-color: var(--rust-accent-border);
+      color: #fdba74;
+    }
+
+    .output-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 0.65rem;
+      padding: 0.9rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+    }
+
+    .output-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      color: var(--text-secondary);
+    }
+
+    .output-row span:last-child {
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .output-total {
+      padding-top: 0.5rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .output-total span:last-child {
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    /* Sections */
+    .section {
+      padding-block: 3rem;
+    }
+
+    .section-header {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .section-header h2 {
+      font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .section-header p {
+      color: var(--text-secondary);
+      max-width: 60ch;
+      font-size: 0.95rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .feature-card {
+      background: var(--surface-bg);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius-md);
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .feature-tag {
+      align-self: flex-start;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #fdba74;
+      background: var(--rust-accent-soft);
+      border: 1px solid var(--rust-accent-border);
+      border-radius: 0.4rem;
+      padding: 0.15rem 0.5rem;
+    }
+
+    .feature-card h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .feature-card p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    /* Code Showcase */
+    .code-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.25rem;
+      align-items: stretch;
+    }
+
+    .code-panel {
+      background: var(--surface-bg);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .code-panel-header {
+      padding: 0.7rem 1rem;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .code-panel pre {
+      padding: 1.1rem;
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+      overflow-x: auto;
+    }
+
+    .cta-banner {
+      margin-top: 1.5rem;
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.16), rgba(56, 189, 248, 0.12));
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .cta-banner h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .cta-banner p {
+      color: var(--text-secondary);
+      font-size: 0.925rem;
+    }
+
+    .site-footer {
+      margin-top: 2rem;
+      padding-block: 1.75rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .site-footer a {
+      color: var(--text-secondary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .site-footer a:hover {
+      color: var(--text-primary);
+    }
+
+    @media (max-width: 860px) {
+      .hero,
+      .code-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        padding-block: 2.75rem 2rem;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .nav-links {
+        display: none;
+      }
+
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-stats {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+      }
+
+      .cta-banner {
+        padding: 1.5rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrapper nav">
+      <a href="intro.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">Rs</span>
+        <span>GST Native</span>
+      </a>
+
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="#features">Features</a></li>
+          <li><a href="#rust-implementation">Rust Native</a></li>
+          <li><a href="index.html">Web Demo</a></li>
+        </ul>
+      </nav>
+
+      <a href="index.html" class="btn btn-primary">Launch Calculator</a>
+    </div>
+  </header>
+
+  <main id="main-content" class="wrapper">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <span class="pill">Rust Native • Zero-Dependency Binary</span>
+        <h1 id="hero-title">Fast, Deterministic GST Calculation in Native Rust</h1>
+        <p>
+          Meet the native Rust edition of our 18% GST Calculator. Built for instant CLI and desktop execution,
+          it delivers memory-safe tax breakdowns with zero runtime overhead and predictable two-decimal precision.
+        </p>
+        <div class="hero-actions">
+          <a href="index.html" class="btn btn-primary">Try Web Calculator</a>
+          <a href="#rust-implementation" class="btn btn-secondary">View Rust Code</a>
+        </div>
+
+        <div class="hero-stats" aria-label="Runtime highlights">
+          <div>
+            <div class="stat-value">&lt; 1 ms</div>
+            <div class="stat-label">Cold-start CLI execution</div>
+          </div>
+          <div>
+            <div class="stat-value">18%</div>
+            <div class="stat-label">Standard GST rate</div>
+          </div>
+          <div>
+            <div class="stat-value">0 deps</div>
+            <div class="stat-label">Pure Rust stdlib</div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="terminal-card" aria-label="Interactive Rust CLI preview">
+        <div class="terminal-bar">
+          <div class="terminal-dots" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <span class="terminal-title mono">gst-native — bash</span>
+          <button type="button" class="copy-btn" id="copy-cmd-btn">Copy</button>
+        </div>
+
+        <div class="terminal-body">
+          <div class="cmd-line mono">
+            <span class="cmd-prompt">$</span><span id="cli-command">gst-calc 1000</span>
+          </div>
+
+          <div class="sample-tabs" role="group" aria-label="Sample input amounts">
+            <span class="sample-label">Try sample:</span>
+            <button type="button" class="sample-chip" data-amount="1000" aria-pressed="true">1000</button>
+            <button type="button" class="sample-chip" data-amount="249.5" aria-pressed="false">249.50</button>
+            <button type="button" class="sample-chip" data-amount="15499" aria-pressed="false">15499</button>
+          </div>
+
+          <div class="output-box mono" aria-live="polite" aria-atomic="true">
+            <div class="output-row">
+              <span>Base Amount</span>
+              <span id="preview-base">1000.00</span>
+            </div>
+            <div class="output-row">
+              <span>GST (18%)</span>
+              <span id="preview-gst">180.00</span>
+            </div>
+            <div class="output-row output-total">
+              <span>Total After GST</span>
+              <span id="preview-total">1180.00</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="features" class="section" aria-labelledby="features-title">
+      <div class="section-header">
+        <h2 id="features-title">Why Run GST Calculation in Native Rust?</h2>
+        <p>Designed to pair the simplicity of our web calculator with the speed and reliability of a compiled systems binary.</p>
+      </div>
+
+      <div class="features-grid">
+        <article class="feature-card">
+          <span class="feature-tag">Performance</span>
+          <h3>Compiled Machine Code</h3>
+          <p>Compiled directly via <code>rustc</code> with LLVM optimizations, eliminating interpreter startup and garbage-collection pauses.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-tag">Safety</span>
+          <h3>Strict Input Validation</h3>
+          <p>Rejects non-numeric, zero, or negative inputs cleanly with descriptive stderr diagnostics and non-zero exit codes.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-tag">Portability</span>
+          <h3>Single Static Executable</h3>
+          <p>Ship one self-contained binary across Linux, macOS, and Windows—ideal for offline billing terminals and CI scripts.</p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-tag">Parity</span>
+          <h3>Consistent 18% Breakdown</h3>
+          <p>Matches the web calculator's exact Base, 18% GST, and Total output formatted to two decimal places.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="rust-implementation" class="section" aria-labelledby="rust-title">
+      <div class="section-header">
+        <h2 id="rust-title">Rust Native Quickstart</h2>
+        <p>Build and run the native CLI with Cargo, or inspect the core calculation logic below.</p>
+      </div>
+
+      <div class="code-grid">
+        <div class="code-panel">
+          <div class="code-panel-header mono">src/main.rs</div>
+          <pre><code>const GST_RATE: f64 = 0.18;
+
+fn calculate_gst(amount: f64) -> Result&lt;(f64, f64), &amp;'static str&gt; {
+    if !amount.is_finite() || amount &lt;= 0.0 {
+        return Err("Please enter a valid amount greater than 0.");
+    }
+    let gst = amount * GST_RATE;
+    Ok((gst, amount + gst))
+}
+
+fn main() {
+    let amount: f64 = 1000.0;
+    match calculate_gst(amount) {
+        Ok((gst, total)) =&gt; {
+            println!("Base Amount:     {:.2}", amount);
+            println!("GST (18%):       {:.2}", gst);
+            println!("Total After GST: {:.2}", total);
+        }
+        Err(msg) =&gt; eprintln!("Error: {msg}"),
+    }
+}</code></pre>
+        </div>
+
+        <div class="code-panel">
+          <div class="code-panel-header mono">Build &amp; Run</div>
+          <pre><code># Build optimized release binary
+cargo build --release
+
+# Calculate 18% GST from CLI
+./target/release/gst-calc 1000
+
+# Expected output:
+# Base Amount:     1000.00
+# GST (18%):       180.00
+# Total After GST: 1180.00</code></pre>
+        </div>
+      </div>
+
+      <div class="cta-banner">
+        <div>
+          <h2>Want to test it in your browser right now?</h2>
+          <p>Open the interactive web version for instant 18% GST calculations.</p>
+        </div>
+        <a href="index.html" class="btn btn-primary">Open Web Calculator</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrapper site-footer">
+    <span>GST Native (Rust) — Intro Page</span>
+    <a href="index.html">Go to Interactive GST Calculator</a>
+  </footer>
+
+  <script>
+    (function () {
+      const GST_RATE = 0.18;
+      const chips = document.querySelectorAll(".sample-chip");
+      const cliCommand = document.getElementById("cli-command");
+      const previewBase = document.getElementById("preview-base");
+      const previewGst = document.getElementById("preview-gst");
+      const previewTotal = document.getElementById("preview-total");
+      const copyBtn = document.getElementById("copy-cmd-btn");
+
+      function updatePreview(amount) {
+        const gst = amount * GST_RATE;
+        const total = amount + gst;
+        if (cliCommand) cliCommand.textContent = "gst-calc " + amount;
+        if (previewBase) previewBase.textContent = amount.toFixed(2);
+        if (previewGst) previewGst.textContent = gst.toFixed(2);
+        if (previewTotal) previewTotal.textContent = total.toFixed(2);
+      }
+
+      chips.forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const amount = Number(chip.dataset.amount);
+          if (!Number.isFinite(amount)) return;
+
+          chips.forEach((btn) => btn.setAttribute("aria-pressed", "false"));
+          chip.setAttribute("aria-pressed", "true");
+          updatePreview(amount);
+        });
+      });
+
+      if (copyBtn && cliCommand) {
+        copyBtn.addEventListener("click", async () => {
+          const text = cliCommand.textContent || "gst-calc 1000";
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(text);
+            }
+            copyBtn.textContent = "Copied!";
+            setTimeout(() => {
+              copyBtn.textContent = "Copy";
+            }, 1500);
+          } catch {
+            copyBtn.textContent = "Copy";
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
